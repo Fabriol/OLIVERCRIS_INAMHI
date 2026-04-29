@@ -1,0 +1,149 @@
+<div class="dashboard-container">
+  <div class="header-section">
+    <div class="header-titles">
+      <h2>Recepción de Documentos y Cierre</h2>
+      <p>Administración de Recursos Humanos</p>
+    </div>
+    <button class="btn-logout" (click)="cerrarSesion()">Cerrar Sesión</button>
+  </div>
+
+  <div class="table-card" *ngIf="!solicitudSeleccionada">
+    <div class="form-title">
+      <h3>Procesos Listos para Cierre</h3>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Cédula</th>
+            <th>Ex Funcionario</th>
+            <th>Estado Sistema</th>
+            <th>Progreso Áreas</th>
+            <th>Documento Firmado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let sol of solicitudes">
+            <td>{{ sol.cedula }}</td>
+            <td>{{ sol.nombres }} {{ sol.apellidos }}</td>
+            <td>
+              <span class="badge" [ngClass]="{'badge-revision': sol.estado === 'EN_REVISION', 'badge-aprobado': sol.estado === 'APROBADO', 'badge-negado': sol.estado === 'NEGADO'}">
+                {{ sol.estado }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="{'badge-aprobado': sol.areasListas, 'badge-pendiente': !sol.areasListas}">
+                {{ sol.areasListas ? '100% COMPLETADO' : 'PENDIENTE' }}
+              </span>
+            </td>
+            <td>
+              <span class="text-status" [class.text-green]="sol.documento_firmado_url" [class.text-orange]="!sol.documento_firmado_url">
+                {{ sol.documento_firmado_url ? 'Subido' : 'No Subido' }}
+              </span>
+            </td>
+            <td>
+              <button class="btn-primary" (click)="seleccionarSolicitud(sol)" [disabled]="!sol.areasListas">
+                Gestionar Cierre
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="solicitudes.length === 0">
+            <td colspan="6" class="text-center">No hay solicitudes listas para cierre.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="form-card" *ngIf="solicitudSeleccionada">
+    <div class="form-title flex-between">
+      <h3>Cierre de: {{ solicitudSeleccionada.nombres }} {{ solicitudSeleccionada.apellidos }}</h3>
+      <button class="btn-secondary" (click)="volverLista()">Volver</button>
+    </div>
+
+    <div class="doc-section">
+      <h4>Revisión de Documento Físico/Digital</h4>
+      <button class="btn-view-doc" (click)="verDocumento()">
+        Ver PDF Firmado por Ex Funcionario
+      </button>
+    </div>
+
+    <h4 class="mt-4">Gestión de Recursos Humanos</h4>
+    <div class="form-grid">
+      <div class="checkbox-group">
+        <label>Devengó cursos recibidos</label>
+        <div class="options-light">
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_cursos_si" (change)="formularioRrhh.rh_cursos_no = false"> SI</label>
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_cursos_no" (change)="formularioRrhh.rh_cursos_si = false"> NO</label>
+        </div>
+      </div>
+      <div class="checkbox-group">
+        <label>Aplicación de Evaluación</label>
+        <div class="options-light">
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_eval_si" (change)="formularioRrhh.rh_eval_no = false"> SI</label>
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_eval_no" (change)="formularioRrhh.rh_eval_si = false"> NO</label>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Días Acumulados Vacaciones</label>
+        <input type="text" [(ngModel)]="formularioRrhh.rh_dias_vacaciones">
+      </div>
+      <div class="input-group">
+        <label>No. Certificado Vacaciones</label>
+        <input type="text" [(ngModel)]="formularioRrhh.rh_num_cert_vac">
+      </div>
+      <div class="checkbox-group">
+        <label>Entrega Declaración Juramentada</label>
+        <div class="options-light">
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_dec_jur_si" (change)="formularioRrhh.rh_dec_jur_no = false"> SI</label>
+          <label><input type="radio" [value]="true" [(ngModel)]="formularioRrhh.rh_dec_jur_no" (change)="formularioRrhh.rh_dec_jur_si = false"> NO</label>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>No. Declaración Juramentada</label>
+        <input type="text" [(ngModel)]="formularioRrhh.rh_num_dec_jur">
+      </div>
+      <div class="input-group span-2">
+        <label>Nombre Director/a RRHH</label>
+        <input type="text" [(ngModel)]="formularioRrhh.rh_dir_nombre" [ngClass]="{'input-error': errores.rh_dir_nombre}">
+      </div>
+    </div>
+
+    <h4 class="mt-4">Recepción Final</h4>
+    <div class="form-grid">
+      <div class="input-group">
+        <label>Fecha de Recepción</label>
+        <input type="date" [(ngModel)]="formularioRrhh.recep_fecha" [ngClass]="{'input-error': errores.recep_fecha}">
+      </div>
+      <div class="input-group">
+        <label>No. Hojas Recibidas</label>
+        <input type="number" [(ngModel)]="formularioRrhh.recep_hojas" [ngClass]="{'input-error': errores.recep_hojas}">
+      </div>
+      <div class="input-group">
+        <label>Nombre Quien Recibe</label>
+        <input type="text" [(ngModel)]="formularioRrhh.recep_nombre">
+      </div>
+      <div class="input-group">
+        <label>Cargo Quien Recibe</label>
+        <input type="text" [(ngModel)]="formularioRrhh.recep_cargo">
+      </div>
+    </div>
+
+    <div class="decision-section mt-4">
+      <div class="input-group span-2">
+        <label>Observación (Obligatorio si Niega el Trámite)</label>
+        <textarea [(ngModel)]="observacionRechazo" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions-cierre">
+      <button class="btn-danger" (click)="procesarCierre('NEGADO')" [disabled]="cargando">
+        Negar Trámite
+      </button>
+      <button class="btn-success" (click)="procesarCierre('APROBADO')" [disabled]="cargando || !documentoUrl">
+        Aprobar e Inhabilitar Usuario
+      </button>
+    </div>
+  </div>
+</div>

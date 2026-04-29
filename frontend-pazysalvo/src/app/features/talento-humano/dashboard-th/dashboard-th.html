@@ -1,0 +1,107 @@
+<div class="dashboard-container">
+  <div class="header-section">
+    <h2>Panel de Talento Humano</h2>
+    <p>Creación y seguimiento de solicitudes de Paz y Salvo</p>
+  </div>
+
+  <div class="form-card">
+    <div class="form-title">
+      <h3>Crear Nueva Solicitud</h3>
+    </div>
+
+    <div class="form-grid">
+      <div class="input-group">
+        <label>Cédula de Identidad</label>
+        <input type="text" [(ngModel)]="formulario.cedula" (ngModelChange)="validarCampo('cedula')" [ngClass]="{'input-error': errores.cedula}" maxlength="10" placeholder="1700000000">
+        <span class="error-text" *ngIf="errores.cedula">{{ errores.cedula }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Correo Electrónico</label>
+        <input type="email" [(ngModel)]="formulario.correo" (ngModelChange)="validarCampo('correo')" [ngClass]="{'input-error': errores.correo}" placeholder="correo@ejemplo.com">
+        <span class="error-text" *ngIf="errores.correo">{{ errores.correo }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Nombres Completos</label>
+        <input type="text" [(ngModel)]="formulario.nombres" (ngModelChange)="validarCampo('nombres')" [ngClass]="{'input-error': errores.nombres}">
+        <span class="error-text" *ngIf="errores.nombres">{{ errores.nombres }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Apellidos Completos</label>
+        <input type="text" [(ngModel)]="formulario.apellidos" (ngModelChange)="validarCampo('apellidos')" [ngClass]="{'input-error': errores.apellidos}">
+        <span class="error-text" *ngIf="errores.apellidos">{{ errores.apellidos }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Dirección / Unidad</label>
+        <input type="text" [(ngModel)]="formulario.area" (ngModelChange)="validarCampo('area')" [ngClass]="{'input-error': errores.area}">
+        <span class="error-text" *ngIf="errores.area">{{ errores.area }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Cargo Desempeñado</label>
+        <input type="text" [(ngModel)]="formulario.cargo" (ngModelChange)="validarCampo('cargo')" [ngClass]="{'input-error': errores.cargo}">
+        <span class="error-text" *ngIf="errores.cargo">{{ errores.cargo }}</span>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-secondary" (click)="limpiarFormulario()" [disabled]="cargando">
+        Limpiar Campos
+      </button>
+      <button class="btn-primary" (click)="crearSolicitud()" [disabled]="cargando">
+        {{ cargando ? 'Procesando...' : 'Generar Solicitud' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="form-title">
+      <h3>Historial de Solicitudes</h3>
+    </div>
+    
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Cédula</th>
+            <th>Ex Funcionario</th>
+            <th>Unidad / Cargo</th>
+            <th>Fecha Solicitud</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let sol of solicitudes">
+            <td>#{{ sol.id }}</td>
+            <td>{{ sol.cedula }}</td>
+            <td>{{ sol.nombres }} {{ sol.apellidos }}</td>
+            <td>{{ sol.area }} <br> <small>{{ sol.cargo }}</small></td>
+            <td>{{ sol.fecha_creacion | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <span class="badge" [ngClass]="{
+                'badge-pendiente': sol.estado === 'PENDIENTE',
+                'badge-revision': sol.estado === 'EN_REVISION',
+                'badge-aprobado': sol.estado === 'APROBADO',
+                'badge-negado': sol.estado === 'NEGADO'
+              }">
+                {{ sol.estado }}
+              </span>
+            </td>
+            <td>
+              <button class="btn-pdf-mini" (click)="irAPdf(sol.cedula)">
+                Generar Documento
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="solicitudes.length === 0">
+            <td colspan="7" class="text-center">No hay solicitudes registradas en el sistema.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+</div>

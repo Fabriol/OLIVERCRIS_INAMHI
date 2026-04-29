@@ -1,0 +1,636 @@
+<div class="dashboard-container">
+  <div class="header-section">
+    <div class="header-titles">
+      <h2>Bienvenido, {{ usuarioActual?.nombres }}</h2>
+      <p>Proceso de emisión de Paz y Salvo Institucional</p>
+    </div>
+    <button class="btn-logout" (click)="cerrarSesion()">Salir</button>
+  </div>
+
+  <div class="status-card">
+    <h3>Estado Actual de su Trámite</h3>
+    <div class="status-indicator">
+      <span class="badge" [ngClass]="{
+        'badge-pendiente': estadoSolicitud === 'PENDIENTE',
+        'badge-revision': estadoSolicitud === 'EN_REVISION',
+        'badge-aprobado': estadoSolicitud === 'APROBADO',
+        'badge-negado': estadoSolicitud === 'NEGADO'
+      }">
+        {{ estadoSolicitud }}
+      </span>
+      <p *ngIf="estadoSolicitud === 'PENDIENTE'" class="status-text">Debe completar su información personal para iniciar las validaciones.</p>
+      <p *ngIf="estadoSolicitud === 'EN_REVISION'" class="status-text">Sus datos fueron enviados. Las áreas están validando su información.</p>
+      <p *ngIf="estadoSolicitud === 'APROBADO'" class="status-text">Su proceso ha finalizado con éxito.</p>
+    </div>
+  </div>
+
+  <div class="progress-card" *ngIf="estadoSolicitud !== 'PENDIENTE'">
+    <div class="form-title">
+      <h3>Avance de Validación por Áreas</h3>
+    </div>
+    <div class="areas-grid">
+      <div class="area-item">
+        <span class="area-name">Gestión TIC</span>
+        <span class="badge" [ngClass]="{'badge-pendiente': estadoAreas.tics === 'PENDIENTE', 'badge-aprobado': estadoAreas.tics === 'COMPLETADO'}">{{ estadoAreas.tics }}</span>
+      </div>
+      <div class="area-item">
+        <span class="area-name">Gestión Financiera</span>
+        <span class="badge" [ngClass]="{'badge-pendiente': estadoAreas.financiero === 'PENDIENTE', 'badge-aprobado': estadoAreas.financiero === 'COMPLETADO'}">{{ estadoAreas.financiero }}</span>
+      </div>
+      <div class="area-item">
+        <span class="area-name">Gestión Administrativa</span>
+        <span class="badge" [ngClass]="{'badge-pendiente': estadoAreas.administrativo === 'PENDIENTE', 'badge-aprobado': estadoAreas.administrativo === 'COMPLETADO'}">{{ estadoAreas.administrativo }}</span>
+      </div>
+      <div class="area-item">
+        <span class="area-name">Seguridad de la Información</span>
+        <span class="badge" [ngClass]="{'badge-pendiente': estadoAreas.seguridad === 'PENDIENTE', 'badge-aprobado': estadoAreas.seguridad === 'COMPLETADO'}">{{ estadoAreas.seguridad }}</span>
+      </div>
+      <div class="area-item">
+        <span class="area-name">Recursos Humanos</span>
+        <span class="badge" [ngClass]="{'badge-pendiente': estadoAreas.recursos_humanos === 'PENDIENTE', 'badge-aprobado': estadoAreas.recursos_humanos === 'COMPLETADO'}">{{ estadoAreas.recursos_humanos }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="upload-card" *ngIf="estadoSolicitud === 'EN_REVISION'">
+    <div class="form-title">
+      <h3>Firma del Documento</h3>
+      <p class="subtitle">Descargue el documento consolidado, fírmelo electrónicamente y vuelva a subirlo en formato PDF.</p>
+    </div>
+    
+    <div class="download-section">
+      <button class="btn-pdf" (click)="exportarPDF()" [disabled]="exportando">
+        <i class="bi bi-file-earmark-pdf-fill me-2"></i> {{ exportando ? 'Generando...' : 'Descargar Documento para Firmar' }}
+      </button>
+    </div>
+
+    <div class="upload-section">
+      <input type="file" accept="application/pdf" (change)="seleccionarArchivo($event)" id="fileUpload" class="file-input">
+      <button class="btn-primary" (click)="subirDocumento()" [disabled]="!archivoSeleccionado || cargando">
+        {{ cargando ? 'Subiendo...' : 'Subir Documento Firmado' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="form-card" *ngIf="estadoSolicitud === 'PENDIENTE'">
+    <div class="form-title">
+      <h3>Paso 1: Complete sus Datos Personales Obligatorios</h3>
+    </div>
+
+    <div class="form-grid">
+      <div class="input-group">
+        <label>Modalidad Laboral</label>
+        <select [(ngModel)]="formulario.regimen_laboral" (ngModelChange)="validarCampo('regimen_laboral')" [ngClass]="{'input-error': errores.regimen_laboral}">
+          <option value="">Seleccione...</option>
+          <option value="NOMBRAMIENTO PERMANENTE">Nombramiento Permanente</option>
+          <option value="NOMBRAMIENTO PROVISIONAL">Nombramiento Provisional</option>
+          <option value="CONTRATO OCASIONAL">Contrato Ocasional</option>
+          <option value="CONTRATO DE TRABAJO">Contrato de Trabajo</option>
+        </select>
+        <span class="error-text" *ngIf="errores.regimen_laboral">{{ errores.regimen_laboral }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Lugar de Trabajo</label>
+        <select [(ngModel)]="formulario.lugar_trabajo" (ngModelChange)="validarCampo('lugar_trabajo')" [ngClass]="{'input-error': errores.lugar_trabajo}">
+          <option value="">Seleccione...</option>
+          <option value="PLANTA CENTRAL">Planta Central</option>
+          <option value="PROCESOS DESCONCENTRADOS">Procesos Desconcentrados</option>
+        </select>
+        <span class="error-text" *ngIf="errores.lugar_trabajo">{{ errores.lugar_trabajo }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Fecha de Ingreso</label>
+        <input type="date" [(ngModel)]="formulario.desde" (ngModelChange)="validarCampo('desde')" [ngClass]="{'input-error': errores.desde}">
+        <span class="error-text" *ngIf="errores.desde">{{ errores.desde }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Fecha de Salida</label>
+        <input type="date" [(ngModel)]="formulario.hasta" (ngModelChange)="validarCampo('hasta')" [ngClass]="{'input-error': errores.hasta}">
+        <span class="error-text" *ngIf="errores.hasta">{{ errores.hasta }}</span>
+      </div>
+
+      <div class="input-group span-2">
+        <label>Dirección Domiciliaria</label>
+        <input type="text" [(ngModel)]="formulario.direccion_domicilio" (ngModelChange)="validarCampo('direccion_domicilio')" [ngClass]="{'input-error': errores.direccion_domicilio}">
+        <span class="error-text" *ngIf="errores.direccion_domicilio">{{ errores.direccion_domicilio }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Celular Personal</label>
+        <input type="text" [(ngModel)]="formulario.celular" (ngModelChange)="validarCampo('celular')" [ngClass]="{'input-error': errores.celular}" maxlength="10">
+        <span class="error-text" *ngIf="errores.celular">{{ errores.celular }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Número de Emergencia</label>
+        <input type="text" [(ngModel)]="formulario.emergencia" (ngModelChange)="validarCampo('emergencia')" [ngClass]="{'input-error': errores.emergencia}" maxlength="10">
+        <span class="error-text" *ngIf="errores.emergencia">{{ errores.emergencia }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Email Alternativo (Opcional)</label>
+        <input type="email" [(ngModel)]="formulario.email2">
+      </div>
+
+      <div class="input-group">
+        <label>Provincia</label>
+        <input type="text" [(ngModel)]="formulario.provincia" (ngModelChange)="validarCampo('provincia')" [ngClass]="{'input-error': errores.provincia}">
+        <span class="error-text" *ngIf="errores.provincia">{{ errores.provincia }}</span>
+      </div>
+
+      <div class="input-group">
+        <label>Cantón</label>
+        <input type="text" [(ngModel)]="formulario.canton" (ngModelChange)="validarCampo('canton')" [ngClass]="{'input-error': errores.canton}">
+        <span class="error-text" *ngIf="errores.canton">{{ errores.canton }}</span>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-primary" (click)="guardarDatos()" [disabled]="cargando">
+        {{ cargando ? 'Enviando...' : 'Guardar y Enviar a Validación' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="pdf-readonly-container" *ngIf="estadoSolicitud !== 'PENDIENTE'">
+    <div class="form-title">
+      <h3>Documento Consolidado (Solo Lectura)</h3>
+    </div>
+    
+    <div class="pdf-preview-wrapper readonly-wrapper">
+      <div class="pdf-content" #pdfContent>
+        <section class="pdf-page-a4">
+          <div class="page-inner paz-salvo-page">
+            <table class="ps-header-table">
+              <tr>
+                <td class="ps-logo-cell" rowspan="3"><img src="assets/logo.png" alt="INAMHI" style="max-height: 40px;"></td>
+                <td class="ps-title-main">INSTITUTO NACIONAL DE METEOROLOGÍA E HIDROLOGÍA</td>
+              </tr>
+              <tr><td class="ps-title-sub">DIRECCIÓN DE ADMINISTRACIÓN DE RECURSOS HUMANOS</td></tr>
+              <tr><td class="ps-title-doc">FORMULARIO PAZ Y SALVO PARA EL PAGO DE LIQUIDACIÓN DE HABERES</td></tr>
+            </table>
+
+            <table class="ps-table">
+              <tr><th colspan="4" class="ps-section-title">DATOS PERSONALES</th></tr>
+              <tr>
+                <td class="ps-label w-25">NOMBRES Y APELLIDOS:</td>
+                <td colspan="3"><input type="text" [(ngModel)]="formulario.nombres_completos" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">MODALIDAD LABORAL:</td>
+                <td colspan="3">
+                  <div class="ps-flex-row" style="display: flex; justify-content: space-between;">
+                    <label>NOMBRAMIENTO PERMANENTE <input type="checkbox" [(ngModel)]="formulario.mod_permanente"></label>
+                    <label>NOMBRAMIENTO PROVISIONAL <input type="checkbox" [(ngModel)]="formulario.mod_provisional"></label>
+                    <label>CONTRATO OCASIONAL <input type="checkbox" [(ngModel)]="formulario.mod_ocasional"></label>
+                    <label>CONTRATO DE TRABAJO <input type="checkbox" [(ngModel)]="formulario.mod_trabajo"></label>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="ps-label">CÉDULA DE CIUDADANIA / PASAPORTE:</td>
+                <td><input type="text" [(ngModel)]="formulario.cedula" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label w-20">FECHA INGRESO:</td>
+                <td><input type="date" [(ngModel)]="formulario.desde" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">DIRECCIÓN DOMICILIARIA:</td>
+                <td><input type="text" [(ngModel)]="formulario.direccion_domicilio" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label">FECHA SALIDA:</td>
+                <td><input type="date" [(ngModel)]="formulario.hasta" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">NUMERO CELULAR:</td>
+                <td><input type="text" [(ngModel)]="formulario.celular" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label">NUMERO CONTACTO EMERGENCIA:</td>
+                <td><input type="text" [(ngModel)]="formulario.emergencia" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">EMAIL (1):</td>
+                <td><input type="email" [(ngModel)]="formulario.email1" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label">EMAIL (2):</td>
+                <td><input type="email" [(ngModel)]="formulario.email2" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">PROVINCIA:</td>
+                <td><input type="text" [(ngModel)]="formulario.provincia" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label">CANTÓN:</td>
+                <td><input type="text" [(ngModel)]="formulario.canton" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="4" class="ps-section-title">DATOS DE LA DIRECCION/UNIDAD QUE PRESTO SUS SERVICIOS</th></tr>
+              <tr>
+                <td class="ps-label w-25">LUGAR DE TRABAJO:</td>
+                <td colspan="3">
+                  <label>PLANTA CENTRAL <input type="checkbox" [(ngModel)]="formulario.lugar_planta"></label> &nbsp;&nbsp;&nbsp;&nbsp; 
+                  <label>PROCESOS DESCONCENTRADOS <input type="checkbox" [(ngModel)]="formulario.lugar_desconcentrados"></label>
+                </td>
+              </tr>
+              <tr>
+                <td class="ps-label">DIRECCIÓN/UNIDAD:</td>
+                <td colspan="3"><input type="text" [(ngModel)]="formulario.unidad_actual" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">CARGO DESEMPEÑADO:</td>
+                <td class="w-35"><input type="text" [(ngModel)]="formulario.cargo" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+                <td class="ps-label w-20">GRUPO OCUPACIONAL:</td>
+                <td><input type="text" [(ngModel)]="formulario.grupo_ocupacional" style="width: 100%; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace;"></td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr class="ps-grid-header">
+                <td class="w-40">DETALLE</td><td class="w-5">SI</td><td class="w-5">NO</td><td class="w-25">NOMBRE RESPONSABLE</td><td class="w-25">FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td>ENTREGA INFORME DE FIN DE GESTIÓN CON DETALLE DE ACTIVIDADES EJECUTADAS Y PENDIENTES</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.info_fin_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.info_fin_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.info_fin_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.info_fin_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>FE DE PRESENTACIÓN DE LA ENTREGA EN RECEPCIÓN DE DOCUMENTOS DEL INFORME DE FIN DE GESTIÓN</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fe_pres_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fe_pres_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.fe_pres_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fe_pres_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>REALIZA LA ENTREGA DE ARCHIVO DE LA DOCUMENTACIÓN FÍSICA Y DIGITAL (LOSEP)</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.doc_fis_dig_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.doc_fis_dig_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.doc_fis_dig_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.doc_fis_dig_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="5" style="padding: 0; border: none;">
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                      <td class="w-30 ps-label" style="border: 1px solid #000;">ES ADMINISTRADOR DE CONTRATO</td>
+                      <td class="w-10 text-center font-bold" style="border: 1px solid #000;">
+                        SI <input type="checkbox" [(ngModel)]="formulario.admin_contrato_si"> 
+                        NO <input type="checkbox" [(ngModel)]="formulario.admin_contrato_no">
+                      </td>
+                      <td class="w-60 ps-label" style="border: 1px solid #000;">
+                        DESCRIPCIÓN DEL CONTRATO:<br>
+                        <input type="text" [(ngModel)]="formulario.desc_contrato" style="width: 100%; border: none; background: transparent; outline: none; font-weight: normal;">
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="2" class="ps-label" style="border: 1px solid #000;">NUMERO DE MEMORANDO DESIGNACIÓN DE NUEVO ADMINISTRADOR DE CONTRATO</td>
+                      <td style="border: 1px solid #000;"><input type="text" [(ngModel)]="formulario.num_memo_admin" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td class="ps-label">NOMBRE Y CARGO DEL JEFE INMEDIATO</td>
+                <td colspan="4"><input type="text" [(ngModel)]="formulario.jefe_inmediato" style="width: 100%; border: none; background: transparent; outline: none; font-family: monospace; font-weight: bold;"></td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="8" class="ps-subsection-title">GESTIÓN ADMINISTRATIVA</th></tr>
+              <tr class="ps-grid-header">
+                <td colspan="2" class="w-35">Detalle</td><td class="w-4">SI</td><td class="w-4">NO</td>
+                <td colspan="2" class="w-25">Detalle</td><td class="w-16">NOMBRE RESPONSABLE</td><td class="w-16">FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td colspan="2">ENTREGO BIENES MUEBLES Y EQUIPOS?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.bienes_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.bienes_no"></td>
+                <td colspan="2">NÚMERO DE ACTA:<br><input type="text" [(ngModel)]="formulario.num_acta_bienes" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.bienes_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.bienes_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="2">TIENE VALORES PENDIENTES POR DEDUCIBLES?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.deducibles_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.deducibles_no"></td>
+                <td colspan="2">VALOR A DESCONTAR:<br><input type="text" [(ngModel)]="formulario.valor_deducibles" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.deducibles_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.deducibles_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="2">TIENE PASAJES AÉREOS POR JUSTIFICAR?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.pasajes_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.pasajes_no"></td>
+                <td colspan="2">VALOR A DESCONTAR:<br><input type="text" [(ngModel)]="formulario.valor_pasajes" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.pasajes_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.pasajes_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr>
+                <td class="w-40">ENTREGA LOS TRÁMITES ASIGNADOS EN EL SISTEMA DE GESTIÓN DOCUMENTAL QUIPUX (BANDEJA EN CERO)</td>
+                <td class="w-10 text-center font-bold">
+                  SI <input type="checkbox" [(ngModel)]="formulario.quipux_cero_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.quipux_cero_no">
+                </td>
+                <td class="w-20 ps-label text-center">NOMBRE Y CARGO DEL SERVIDOR QUE RECIBE LOS TRAMITES PENDIENTES</td>
+                <td class="w-30"><textarea [(ngModel)]="formulario.quipux_recibe_nombre" rows="2" style="width: 100%; border: none; background: transparent; outline: none; resize: none;"></textarea></td>
+              </tr>
+              <tr>
+                <td>TIENE ASIGNADO CLAVES DE ACCESO EN SU UNIDAD</td>
+                <td class="text-center font-bold">
+                  SI <input type="checkbox" [(ngModel)]="formulario.claves_unidad_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.claves_unidad_no">
+                </td>
+                <td rowspan="2" class="ps-label text-center">FIRMA</td>
+                <td rowspan="2"><input type="text" [(ngModel)]="formulario.quipux_claves_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center; height: 100%;"></td>
+              </tr>
+              <tr>
+                <td>REALIZÓ ACTA ENTREGA DE CLAVES DE SU UNIDAD<br>Observación: <input type="text" [(ngModel)]="formulario.obs_claves_unidad" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td class="text-center font-bold">
+                  SI <input type="checkbox" [(ngModel)]="formulario.acta_claves_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.acta_claves_no">
+                </td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="8" class="ps-section-title">DIRECCIÓN ADMINISTRATIVA FINANCIERA</th></tr>
+              <tr><th colspan="8" class="ps-subsection-title">GESTIÓN DE TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIÓN</th></tr>
+              <tr class="ps-grid-header">
+                <td colspan="2" class="w-35">Detalle</td><td class="w-4">SI</td><td class="w-4">NO</td>
+                <td colspan="2" class="w-25">Observación / Detalle</td><td class="w-16">NOMBRE RESPONSABLE</td><td class="w-16">FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td colspan="2">¿SE REALIZÓ LA VERIFICACIÓN DEL EQUIPO INFOMATICO?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_equipo_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_equipo_no"></td>
+                <td colspan="2" rowspan="3" style="vertical-align: top;">
+                  Observación:<br><textarea [(ngModel)]="formulario.tic_equipo_obs" rows="4" style="width: 100%; border: none; background: transparent; outline: none; resize: none;"></textarea>
+                </td>
+                <td rowspan="3"><input type="text" [(ngModel)]="formulario.tic_equipo_resp" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td rowspan="3"><input type="text" [(ngModel)]="formulario.tic_equipo_firma" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="2">¿TIENE ACCESO A IP FIJA WI-FI Y/O MOVIL?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_ip_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_ip_no"></td>
+              </tr>
+              <tr>
+                <td colspan="2">RETIRO DE CONTROL DE ACCESO (CONTRASEÑAS)</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_retiro_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_retiro_no"></td>
+              </tr>
+              <tr>
+                <td colspan="2">ENTREGA DEL BACKUP DE LA INFORMACIÓN GENERADA</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_backup_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_backup_no"></td>
+                <td colspan="2"><input type="text" [(ngModel)]="formulario.tic_backup_ruta" style="width: 100%; border: none; background: transparent; outline: none;" placeholder="Ruta..."></td>
+                <td><input type="text" [(ngModel)]="formulario.tic_backup_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.tic_backup_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td rowspan="5" class="w-15 ps-label text-center">¿SE REALIZÓ EL CIERRE DE LAS CUENTAS?</td>
+                <td>CORREO INSTITUCIONAL</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_correo_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_correo_no"></td>
+                <td colspan="2" rowspan="6" style="vertical-align: top;">
+                  Observación:<br><textarea [(ngModel)]="formulario.tic_cuentas_obs" rows="6" style="width: 100%; border: none; background: transparent; outline: none; resize: none;"></textarea>
+                </td>
+                <td rowspan="6"><input type="text" [(ngModel)]="formulario.tic_cuentas_resp" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td rowspan="6"><input type="text" [(ngModel)]="formulario.tic_cuentas_firma" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>eSIGEF</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_esigef_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_esigef_no"></td>
+              </tr>
+              <tr>
+                <td>SPRYN</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_spryn_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_spryn_no"></td>
+              </tr>
+              <tr>
+                <td>QUIPUX</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_quipux_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_quipux_no"></td>
+              </tr>
+              <tr>
+                <td>eSBYE</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_esbye_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_esbye_no"></td>
+              </tr>
+              <tr>
+                <td colspan="2" class="ps-label">¿SE REALIZÓ LA ENTREGA Y DESACTIVACIÓN DE LA TARJETA DE ACCESO?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_tarjeta_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.tic_tarjeta_no"></td>
+              </tr>
+              
+              <tr><th colspan="8" class="ps-subsection-title mt-1 border-t">GESTIÓN FINANCIERA</th></tr>
+              <tr class="ps-grid-header">
+                <td colspan="3">Detalle</td><td>SI</td><td>NO</td><td>Detalle</td><td>NOMBRE RESPONSABLE</td><td>FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td colspan="3">¿TIENE VALORES PENDIENTES DE PAGO POR SALDOS CONTABLES?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_saldos_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_saldos_no"></td>
+                <td>VALOR A DESCONTAR: <input type="text" [(ngModel)]="formulario.fin_saldos_valor" style="width: 100%; border: none; background: transparent; outline: none;"><br>OBSERVACIÓN: <input type="text" [(ngModel)]="formulario.fin_saldos_obs" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_saldos_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_saldos_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="3">¿TIENE VALORES PENDIENTES DE PAGO POR ANTICIPO DE SUELDOS?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_anticipo_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_anticipo_no"></td>
+                <td>VALOR A DESCONTAR: <input type="text" [(ngModel)]="formulario.fin_anticipo_valor" style="width: 100%; border: none; background: transparent; outline: none;"><br>OBSERVACIÓN: <input type="text" [(ngModel)]="formulario.fin_anticipo_obs" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_anticipo_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_anticipo_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="3">¿TIENE VALORES PENDIENTES DE PAGO POR RECUPERACION DE VALORES?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_recuperacion_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_recuperacion_no"></td>
+                <td>VALOR A DESCONTAR: <input type="text" [(ngModel)]="formulario.fin_recuperacion_valor" style="width: 100%; border: none; background: transparent; outline: none;"><br>OBSERVACIÓN: <input type="text" [(ngModel)]="formulario.fin_recuperacion_obs" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_recuperacion_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_recuperacion_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="3">¿TIENE VALORES PENDIENTES DE PAGO DEVOLUCION DE MUEBLES Y EQUIPOS DE OFICINA?</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_muebles_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.fin_muebles_no"></td>
+                <td>VALOR A DESCONTAR: <input type="text" [(ngModel)]="formulario.fin_muebles_valor" style="width: 100%; border: none; background: transparent; outline: none;"><br>OBSERVACIÓN: <input type="text" [(ngModel)]="formulario.fin_muebles_obs" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_muebles_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.fin_muebles_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="5" class="text-center font-bold">NOMBRE DEL/LA DIRECTORA/A ADMINISTRATIVO/A FINANCIERO/A</td>
+                <td colspan="2"><input type="text" [(ngModel)]="formulario.fin_dir_nombre" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td class="text-center font-bold valign-bottom" style="height: 35px;">FIRMA</td>
+              </tr>
+            </table>
+          </div>
+        </section>
+
+        <section class="pdf-page-a4">
+          <div class="page-inner paz-salvo-page">
+            <table class="ps-header-table">
+              <tr>
+                <td class="ps-logo-cell" rowspan="3"><img src="assets/logo.png" alt="INAMHI" style="max-height: 40px;"></td>
+                <td class="ps-title-main">INSTITUTO NACIONAL DE METEOROLOGÍA E HIDROLOGÍA</td>
+              </tr>
+              <tr><td class="ps-title-sub">DIRECCIÓN DE ADMINISTRACIÓN DE RECURSOS HUMANOS</td></tr>
+              <tr><td class="ps-title-doc">FORMULARIO PAZ Y SALVO PARA EL PAGO DE LIQUIDACIÓN DE HABERES</td></tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="7" class="ps-section-title">SEGURIDAD DE LA INFORMACIÓN</th></tr>
+              <tr class="ps-grid-header">
+                <td colspan="5" class="text-center">Detalle: (Acuerdo Ministerial 166 Esquema Gubernamental de Seguridad de la Información EGSI)</td>
+                <td class="w-20">NOMBRE RESPONSABLE</td><td class="w-20">FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td class="ps-label text-center w-15">ARCHIVOS DIGITALES</td>
+                <td class="font-bold text-center">
+                  SI <input type="checkbox" [(ngModel)]="formulario.seg_digitales_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.seg_digitales_no">
+                </td>
+                <td class="ps-label text-center w-25">ENTREGA COPIA DE INFORME DE ACTIVIDADES</td>
+                <td class="font-bold text-center">
+                  SI <input type="checkbox" [(ngModel)]="formulario.seg_informe_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.seg_informe_no">
+                </td>
+                <td rowspan="2" class="ps-label text-center w-20">
+                  NOMBRE DEL OFICIAL DE SEGURIDAD INSTITUCIONAL<br>
+                  <input type="text" [(ngModel)]="formulario.seg_oficial_nombre" style="width: 100%; border: none; background: transparent; outline: none; text-align: center; font-weight: normal; margin-top: 5px;">
+                </td>
+                <td rowspan="2" class="ps-value"><input type="text" [(ngModel)]="formulario.seg_resp" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td rowspan="2" class="ps-value"><input type="text" [(ngModel)]="formulario.seg_firma" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label text-center">ARCHIVOS FISICOS</td>
+                <td class="font-bold text-center">
+                  SI <input type="checkbox" [(ngModel)]="formulario.seg_fisicos_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.seg_fisicos_no">
+                </td>
+                <td class="ps-label text-center">VERIFICACION DE LA INFORMACION INSTITUCIONAL</td>
+                <td class="font-bold text-center">
+                  SI <input type="checkbox" [(ngModel)]="formulario.seg_verificacion_si"><br>
+                  NO <input type="checkbox" [(ngModel)]="formulario.seg_verificacion_no">
+                </td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="5" class="ps-section-title">DIRECCIÓN DE ADMINISTRACIÓN DE RECURSOS HUMANOS</th></tr>
+              <tr class="ps-grid-header">
+                <td class="w-45 text-center">Detalle</td><td class="w-5">SI</td><td class="w-5">NO</td>
+                <td class="w-25">NOMBRE RESPONSABLE</td><td class="w-20">FIRMA RESPONSABLE</td>
+              </tr>
+              <tr>
+                <td>EL RESPONSABLE DE CAPACITACION CERTIFICA QUE EL SERVIDOR SALIENTE: DEVENGO LOS CURSOS RECIBIDOS EN LA INSTITUCIÓN</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_cursos_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_cursos_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_cursos_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_cursos_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>EL RESPONSABLE DE EVALUACIÓN DEL DESEMPEÑO CERTIFICA QUE AL SERVIDOR SALIENTE: SE APLICO LA EVALUACION DEL DESEMPEÑO DEL AÑO EN CURSO</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_eval_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_eval_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_eval_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_eval_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>EL RESPONSABLE DE VIAJES AL EXTERIOR CERTIFICA QUE EL SERVIDOR SALIENTE: REALIZO LA DEVENGACION Y/O CAPACITACION DE LOS VIAJES REALIZADOS DURANTE EL ULTIMO AÑO</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_viajes_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_viajes_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_viajes_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_viajes_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>EL RESPONSABLE DEL SISTEMA INTEGRADO DE INFORMACION DE TALENTO HUMANO (SIITH) CERTIFICA QUE EL SERVIDOR SALIENTE: FUE DESVINCULADO DEL PUESTO QUE RENUNCIA</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_siith_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_siith_no"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_siith_resp" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_siith_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td colspan="3">EL RESPONSABLE DE VACACIONES CERTIFICA QUE EL SERVIDOR SALIENTE, CUENTA CON UN TOTAL DE DIAS ACUMULADOS VACACIONES: <input type="text" [(ngModel)]="formulario.rh_dias_vacaciones" style="width: 50px; border-bottom: 1px solid #000; background: transparent; outline: none; text-align: center;"></td>
+                <td>NÚMERO DE CERTIFICADO EMITIDO:<br><input type="text" [(ngModel)]="formulario.rh_num_cert_vac" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_vac_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>ENTREGA CONSTANCIA Y DECLARACION JURAMENTADA DE FIN DE GESTION</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_dec_jur_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_dec_jur_no"></td>
+                <td>NUMERO DE DECLARACIÓN JURAMENTADA DE FIN DE GESTIÓN RECIBIDA:<br><input type="text" [(ngModel)]="formulario.rh_num_dec_jur" style="width: 100%; border: none; background: transparent; outline: none;"></td>
+                <td><input type="text" [(ngModel)]="formulario.rh_dec_jur_firma" style="width: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>ENTREGA CREDENCIAL INSTITUCIONAL, PORTA CREDENCIAL Y COLGANTE</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_credencial_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_credencial_no"></td>
+                <td rowspan="2" class="ps-label text-center valign-middle">ACTA DE BIENES DEL CUSTODIO<br><input type="text" [(ngModel)]="formulario.rh_acta_bienes_obs" style="width: 100%; border: none; background: transparent; outline: none; font-weight: normal; margin-top: 5px;"></td>
+                <td rowspan="2"><input type="text" [(ngModel)]="formulario.rh_acta_bienes_firma" style="width: 100%; height: 100%; border: none; background: transparent; outline: none; text-align: center;"></td>
+              </tr>
+              <tr>
+                <td>ENTREGA COPIA DE INFORMACION DE ACTIVIDADES Y RESPALDOS (CD)</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_cd_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_cd_no"></td>
+              </tr>
+              <tr>
+                <td>ENTREGA ROPA DE TRABAJO O EQUIPO DE PROTECCION</td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_ropa_si"></td>
+                <td class="text-center"><input type="checkbox" [(ngModel)]="formulario.rh_ropa_no"></td>
+                <td class="ps-label text-center valign-middle">NOMBRE DE/LA DIRECTOR/A ADMINISTRACIÓN DE RECURSOS HUMANOS<br><input type="text" [(ngModel)]="formulario.rh_dir_nombre" style="width: 100%; border: none; background: transparent; outline: none; font-weight: normal; margin-top: 5px; text-align: center;"></td>
+                <td class="text-center font-bold valign-bottom" style="height: 40px;">FIRMA</td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="4" class="ps-section-title">DIRECCIÓN DE ADMINISTRACIÓN DE RECURSOS HUMANOS - RECEPCION DE DOCUMENTOS</th></tr>
+              <tr>
+                <td class="ps-label w-25">FECHA DE ENTREGA DEL PAZ Y SALVO</td>
+                <td class="ps-value w-25"><input type="date" [(ngModel)]="formulario.recep_fecha" style="width: 100%; border: none; background: transparent; outline: none; font-family: monospace;"></td>
+                <td class="ps-label w-25">No. HOJAS RECIBIDAS</td>
+                <td class="ps-value w-25"><input type="number" [(ngModel)]="formulario.recep_hojas" style="width: 100%; border: none; background: transparent; outline: none; font-family: monospace;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">NOMBRE SERVIDOR/A QUIEN RECIBE</td>
+                <td class="ps-value"><input type="text" [(ngModel)]="formulario.recep_nombre" style="width: 100%; border: none; background: transparent; outline: none; font-family: monospace;"></td>
+                <td rowspan="2" class="ps-label text-center">FIRMA</td>
+                <td rowspan="2" class="ps-value"><input type="text" [(ngModel)]="formulario.recep_firma" style="width: 100%; height: 100%; border: none; background: transparent; outline: none;"></td>
+              </tr>
+              <tr>
+                <td class="ps-label">CARGO SERVIDOR/A QUIEN RECIBE</td>
+                <td class="ps-value"><input type="text" [(ngModel)]="formulario.recep_cargo" style="width: 100%; border: none; background: transparent; outline: none; font-family: monospace;"></td>
+              </tr>
+            </table>
+
+            <table class="ps-table mt-1">
+              <tr><th colspan="2" class="ps-section-title">AUTORIZACIÓN</th></tr>
+              <tr>
+                <td colspan="2" class="ps-legal-text">
+                  Conforme lo establecido en el articulo 110 del Reglamento a la Ley Orgánica de Servicio Público (LOSEP), quién suscribe el presente formulario de "paz y salvo" para la liquidación de haberes que me corresponde, AUTORIZO a la DIRECCION ADMINISTRATIVA FINANCIERA del INAMHI, para que efectúe los descuentos detallados en el presente documento por reintegro y/o recuperación de valores, bienes y/o especies que se hayan encontrado a mi cargo y no hayan sido devueltos en las condiciones recibidas, los mismos que serán DESCONTADOS a través de mi rol de pagos y/o liquidación de haberes.
+                </td>
+              </tr>
+              <tr>
+                <td class="ps-signature-box w-50">
+                  ______________________________________________________<br>
+                  FIRMA DEL SERVIDOR SALIENTE<br>
+                  C.C: <input type="text" [(ngModel)]="formulario.cedula" style="width: 150px; border: none; background: transparent; outline: none; font-weight: bold; font-family: monospace; text-align: center;">
+                </td>
+                <td class="ps-signature-box w-50">
+                  ______________________________________________________<br>
+                  DIRECCIÓN DE TALENTO HUMANO<br>
+                  Sello
+                </td>
+              </tr>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

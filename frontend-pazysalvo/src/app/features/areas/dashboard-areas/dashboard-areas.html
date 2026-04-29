@@ -1,0 +1,241 @@
+<div class="dashboard-dark-container">
+  <div class="header-section">
+    <div class="header-titles">
+      <h2>Panel de Control: {{ usuarioActual?.area }}</h2>
+      <p class="accent-text">Validación de Solicitudes de Paz y Salvo</p>
+    </div>
+    <button class="btn-logout-dark" (click)="cerrarSesion()">Cerrar Sesión</button>
+  </div>
+
+  <div class="table-card-dark" *ngIf="!solicitudSeleccionada">
+    <div class="card-title">
+      <h3>Solicitudes en Proceso</h3>
+    </div>
+    <div class="table-responsive">
+      <table class="dark-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Cédula</th>
+            <th>Ex Funcionario</th>
+            <th>Unidad</th>
+            <th>Mi Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let sol of solicitudes">
+            <td>#{{ sol.id }}</td>
+            <td>{{ sol.cedula }}</td>
+            <td>{{ sol.nombres }} {{ sol.apellidos }}</td>
+            <td>{{ sol.area }}</td>
+            <td>
+              <span [ngClass]="{'text-orange': sol.miEstado === 'PENDIENTE', 'text-green': sol.miEstado === 'COMPLETADO'}" style="font-weight: bold;">
+                {{ sol.miEstado }}
+              </span>
+            </td>
+            <td>
+              <button class="btn-action-green" (click)="seleccionarSolicitud(sol)">
+                {{ sol.miEstado === 'COMPLETADO' ? 'Editar Sección' : 'Validar Sección' }}
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="solicitudes.length === 0">
+            <td colspan="6" class="text-center">No hay solicitudes en revisión en este momento.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="form-card-dark" *ngIf="solicitudSeleccionada">
+    <div class="card-title flex-between">
+      <h3>Validando a: {{ solicitudSeleccionada.nombres }} {{ solicitudSeleccionada.apellidos }}</h3>
+      <button class="btn-back" (click)="volverLista()">Volver</button>
+    </div>
+
+    <div class="validation-container" *ngIf="usuarioActual?.rol === 'AREA_UPS'">
+      <h4 class="section-heading accent-orange">Unidad de Prestación de Servicios</h4>
+      <div class="form-grid">
+        <div class="checkbox-group">
+          <label>Entrega informe de fin de gestión</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.info_fin_si" (change)="formularioArea.info_fin_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.info_fin_no" (change)="formularioArea.info_fin_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Responsable</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.info_fin_resp">
+        </div>
+        
+        <div class="checkbox-group">
+          <label>Fe de presentación de entrega</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.fe_pres_si" (change)="formularioArea.fe_pres_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.fe_pres_no" (change)="formularioArea.fe_pres_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Responsable</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.fe_pres_resp">
+        </div>
+
+        <div class="checkbox-group">
+          <label>Entrega de archivo físico y digital</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.doc_fis_dig_si" (change)="formularioArea.doc_fis_dig_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.doc_fis_dig_no" (change)="formularioArea.doc_fis_dig_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Responsable</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.doc_fis_dig_resp">
+        </div>
+
+        <div class="checkbox-group">
+          <label>Es administrador de contrato</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.admin_contrato_si" (change)="formularioArea.admin_contrato_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.admin_contrato_no" (change)="formularioArea.admin_contrato_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Descripción del contrato</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.desc_contrato">
+        </div>
+        
+        <div class="input-group">
+          <label>Número de Memorando</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.num_memo_admin">
+        </div>
+
+        <div class="input-group span-2">
+          <label>Nombre y Cargo del Jefe Inmediato</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.jefe_inmediato" [ngClass]="{'input-error': errores.jefe_inmediato}">
+          <span class="error-text" *ngIf="errores.jefe_inmediato">{{ errores.jefe_inmediato }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="validation-container" *ngIf="usuarioActual?.rol === 'AREA_TIC'">
+      <h4 class="section-heading accent-orange">Gestión de Tecnologías de la Información</h4>
+      <div class="form-grid">
+        <div class="checkbox-group">
+          <label>¿Verificación de equipo informático?</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_equipo_si" (change)="formularioArea.tic_equipo_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_equipo_no" (change)="formularioArea.tic_equipo_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group span-2">
+          <label>Observación General Equipos</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.tic_equipo_obs">
+        </div>
+        <div class="input-group">
+          <label>Responsable de Verificación</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.tic_equipo_resp" [ngClass]="{'input-error': errores.tic_equipo_resp}">
+          <span class="error-text" *ngIf="errores.tic_equipo_resp">{{ errores.tic_equipo_resp }}</span>
+        </div>
+        <div class="checkbox-group">
+          <label>Retiro de Control de Acceso</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_retiro_si" (change)="formularioArea.tic_retiro_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_retiro_no" (change)="formularioArea.tic_retiro_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="checkbox-group">
+          <label>Cierre Correo Institucional</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_correo_si" (change)="formularioArea.tic_correo_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.tic_correo_no" (change)="formularioArea.tic_correo_si = false"> NO</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="validation-container" *ngIf="usuarioActual?.rol === 'AREA_FINANCIERA'">
+      <h4 class="section-heading accent-purple">Gestión Financiera</h4>
+      <div class="form-grid">
+        <div class="checkbox-group">
+          <label>¿Valores pendientes por saldos contables?</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.fin_saldos_si" (change)="formularioArea.fin_saldos_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.fin_saldos_no" (change)="formularioArea.fin_saldos_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Valor a Descontar</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.fin_saldos_valor">
+        </div>
+        <div class="input-group span-2">
+          <label>Observación Saldos</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.fin_saldos_obs">
+        </div>
+        <div class="input-group">
+          <label>Nombre Director/a Financiero/a</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.fin_dir_nombre" [ngClass]="{'input-error': errores.fin_dir_nombre}">
+          <span class="error-text" *ngIf="errores.fin_dir_nombre">{{ errores.fin_dir_nombre }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="validation-container" *ngIf="usuarioActual?.rol === 'AREA_DAF'">
+      <h4 class="section-heading accent-orange">Dirección Administrativa</h4>
+      <div class="form-grid">
+        <div class="checkbox-group">
+          <label>¿Entregó bienes muebles y equipos?</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.bienes_si" (change)="formularioArea.bienes_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.bienes_no" (change)="formularioArea.bienes_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Número de Acta</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.num_acta_bienes">
+        </div>
+        <div class="input-group">
+          <label>Nombre Responsable</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.bienes_resp" [ngClass]="{'input-error': errores.bienes_resp}">
+          <span class="error-text" *ngIf="errores.bienes_resp">{{ errores.bienes_resp }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="validation-container" *ngIf="usuarioActual?.rol === 'AREA_SEGURIDAD'">
+      <h4 class="section-heading accent-green">Seguridad de la Información</h4>
+      <div class="form-grid">
+        <div class="checkbox-group">
+          <label>Archivos Digitales</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.seg_digitales_si" (change)="formularioArea.seg_digitales_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.seg_digitales_no" (change)="formularioArea.seg_digitales_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="checkbox-group">
+          <label>Entrega copia informe de actividades</label>
+          <div class="options">
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.seg_informe_si" (change)="formularioArea.seg_informe_no = false"> SI</label>
+            <label><input type="radio" [value]="true" [(ngModel)]="formularioArea.seg_informe_no" (change)="formularioArea.seg_informe_si = false"> NO</label>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Nombre Oficial de Seguridad</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.seg_oficial_nombre" [ngClass]="{'input-error': errores.seg_oficial_nombre}">
+          <span class="error-text" *ngIf="errores.seg_oficial_nombre">{{ errores.seg_oficial_nombre }}</span>
+        </div>
+        <div class="input-group">
+          <label>Responsable Registro</label>
+          <input type="text" class="dark-input" [(ngModel)]="formularioArea.seg_resp" [ngClass]="{'input-error': errores.seg_resp}">
+          <span class="error-text" *ngIf="errores.seg_resp">{{ errores.seg_resp }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions-dark">
+      <button class="btn-submit-dark" (click)="guardarValidacion()" [disabled]="cargando">
+        {{ cargando ? 'Guardando...' : 'Completar Validación' }}
+      </button>
+    </div>
+  </div>
+</div>
